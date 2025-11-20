@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}抽籤結果 #{{ lottery.id }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">{{ lottery.title }}</div>
+        <div class="subtitle">抽籤活動編號：#{{ lottery.id }}</div>
+    </div>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">返回列表</a>
+</div>
+
+<div>
+    <label>抽籤結果 Result</label>
+    <div class="field-value">
+        {% if lottery.result %}
+            <span class="tag">{{ lottery.result }}</span>
+        {% else %}
+            <span class="meta">尚未抽出</span>
+        {% endif %}
+    </div>
+
+    <label>參加人 People</label>
+    <div class="field-value meta" style="white-space: pre-line;">
+        {{ lottery.people }}
+    </div>
+
+    <div class="meta" style="margin-top: 10px;">
+        建立時間：
+        {{ lottery.created_at.strftime("%Y-%m-%d %H:%M:%S") if lottery.created_at else "" }}<br>
+        最後更新：
+        {{ lottery.updated_at.strftime("%Y-%m-%d %H:%M:%S") if lottery.updated_at else "" }}
+    </div>
+
+    <div class="btn-group">
+        <a href="{{ url_for('edit', lottery_id=lottery.id) }}" class="btn btn-primary">
+            編輯活動
+        </a>
+
+        <form action="{{ url_for('delete', lottery_id=lottery.id) }}" method="post" style="display:inline;">
+            <button type="submit" class="btn btn-danger" onclick="return confirm('確定要刪除這個抽籤活動嗎？');">
+                刪除活動
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>抽籤輪盤</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #0f172a;
+            color: #e5e7eb;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            padding: 40px 16px;
+        }
+
+        .card {
+            background: #020617;
+            border-radius: 16px;
+            padding: 24px 24px 28px;
+            max-width: 640px;
+            width: 100%;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+
+        h1 {
+            margin-top: 0;
+            margin-bottom: 8px;
+            font-size: 24px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #9ca3af;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-top: 16px;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: #e5e7eb;
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid #1f2933;
+            background: #020617;
+            color: #f9fafb;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            border-color: #fbbf24;
+            box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.5);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: #9ca3af;
+            margin-top: 4px;
+        }
+
+        .btn-row {
+            margin-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        button {
+            border: none;
+            border-radius: 999px;
+            padding: 10px 18px;
+            font-size: 14px;
+            cursor: pointer;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: #9ca3af;
+            border: 1px solid #4b5563;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #facc15, #f97316);
+            color: #111827;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .result-box {
+            margin-top: 24px;
+            padding: 16px;
+            border-radius: 12px;
+            background: radial-gradient(circle at top, rgba(251,191,36,0.15), transparent 55%);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+        }
+
+        .result-label {
+            font-size: 13px;
+            color: #9ca3af;
+            margin-bottom: 4px;
+        }
+
+        .result-value {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #facc15;
+            min-height: 28px;
+        }
+
+        .result-empty {
+            color: #64748b;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>抽籤輪盤</h1>
+    <div class="subtitle">輸入標題和參加人，按下按鈕，就讓命運幫你選一個吧。</div>
+
+    <form id="lottery-form" method="post">
+        <!-- 標題 title -->
+        <label for="title">標題 Title</label>
+        <input
+                type="text"
+                id="title"
+                name="title"
+                placeholder="例如：今晚要請客的人"
+                value="{{ title }}"
+        >
+
+        <!-- 參加人 people -->
+        <label for="people">參加人 People</label>
+        <textarea
+                id="people"
+                name="people"
+                placeholder="一行一個名字，或用逗號分隔，例如：\nAlice\nBob\nCharlie"
+        >{{ people_text }}</textarea>
+        <div class="hint">每個人名請分行或用「,」逗號分開。</div>
+
+        <div class="btn-row">
+            <button type="button" class="btn-secondary" onclick="clearForm()">清除</button>
+            <button type="button" class="btn-primary" id="spin-btn" onclick="spinAndSubmit()">
+                開始抽籤
+            </button>
+        </div>
+
+        <!-- 結果 result -->
+        <div class="result-box">
+            <div class="result-label">
+                {% if title %}
+                    結果 Result（{{ title }}）
+                {% else %}
+                    結果 Result
+                {% endif %}
+            </div>
+            <div class="result-value" id="result-display">
+                {% if result %}
+                    {{ result }}
+                {% else %}
+                    <span class="result-empty">還沒有抽出結果</span>
+                {% endif %}
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+    // 簡單「輪盤」動畫：前端先快速輪流顯示名字，結束後再提交表單給後端
+    function spinAndSubmit() {
+        const btn = document.getElementById("spin-btn");
+        const peopleText = document.getElementById("people").value;
+
+        // 擋空白
+        const rawList = peopleText.replace(/,/g, "\n").split(/\r?\n/);
+        const people = rawList.map(p => p.trim()).filter(p => p.length > 0);
+
+        if (people.length === 0) {
+            alert("請先輸入至少一位參加人！");
+            return;
+        }
+
+        btn.disabled = true;
+
+        const resultDisplay = document.getElementById("result-display");
+        let index = 0;
+        let spins = 0;
+
+        const interval = setInterval(() => {
+            resultDisplay.textContent = people[index];
+            index = (index + 1) % people.length;
+            spins++;
+
+            // 轉一段時間後停止動畫並提交表單
+            if (spins > people.length * 8) {  // 控制轉的圈數
+                clearInterval(interval);
+                document.getElementById("lottery-form").submit();
+            }
+        }, 80); // 每 80ms 換一個名字
+    }
+
+    function clearForm() {
+        document.getElementById("title").value = "";
+        document.getElementById("people").value = "";
+        document.getElementById("result-display").innerHTML =
+            '<span class="result-empty">還沒有抽出結果</span>';
+    }
+</script>
+</body>
+</html>
+
+
+
+{% extends "base.html" %}
+
+{% block title %}抽籤輪盤列表{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">抽籤輪盤</div>
+        <div class="subtitle">管理你的每一次抽籤活動。</div>
+    </div>
+    <a href="{{ url_for('create') }}" class="btn btn-primary">新增抽籤活動</a>
+</div>
+
+{% if lotteries %}
+<table class="table">
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>標題</th>
+        <th>結果</th>
+        <th>建立時間</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for l in lotteries %}
+        <tr>
+            <td>{{ l.id }}</td>
+            <td>{{ l.title }}</td>
+            <td>
+                {% if l.result %}
+                    <span class="tag">{{ l.result }}</span>
+                {% else %}
+                    <span class="meta">尚未抽出</span>
+                {% endif %}
+            </td>
+            <td class="meta">
+                {{ l.created_at.strftime("%Y-%m-%d %H:%M") if l.created_at else "" }}
+            </td>
+            <td>
+                <a href="{{ url_for('detail', lottery_id=l.id) }}" class="btn btn-secondary">
+                    查看
+                </a>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+    <div class="meta">目前還沒有任何抽籤活動，先建立一個吧！</div>
+{% endif %}
+{% endblock %}

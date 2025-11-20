@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}抽籤輪盤{% endblock %}</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #020617;
+            color: #e5e7eb;
+            margin: 0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 32px 16px 48px;
+        }
+        .card {
+            background: #020617;
+            border-radius: 16px;
+            padding: 24px 24px 28px;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.6);
+        }
+        a {
+            color: #facc15;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            border: 1px solid transparent;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #facc15, #f97316);
+            color: #111827;
+        }
+        .btn-secondary {
+            background: transparent;
+            border-color: #4b5563;
+            color: #e5e7eb;
+        }
+        .btn-danger {
+            background: transparent;
+            border-color: #b91c1c;
+            color: #fecaca;
+        }
+        .btn + .btn {
+            margin-left: 8px;
+        }
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .page-title {
+            font-size: 22px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        .subtitle {
+            font-size: 13px;
+            color: #9ca3af;
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-size: 14px;
+            margin-top: 14px;
+            margin-bottom: 4px;
+        }
+        input[type="text"],
+        textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 9px 11px;
+            border-radius: 10px;
+            border: 1px solid #1f2933;
+            background: #020617;
+            color: #f9fafb;
+            font-size: 14px;
+            outline: none;
+        }
+        input[type="text"]:focus,
+        textarea:focus {
+            border-color: #fbbf24;
+            box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.5);
+        }
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+        .error {
+            margin-top: 8px;
+            font-size: 13px;
+            color: #fecaca;
+        }
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            font-size: 14px;
+        }
+        .table th,
+        .table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #1f2937;
+        }
+        .table th {
+            text-align: left;
+            font-size: 13px;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            background: rgba(148, 163, 184, 0.12);
+            color: #e5e7eb;
+        }
+        .field-value {
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
+        .meta {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+        .btn-group {
+            margin-top: 16px;
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        {% block content %}{% endblock %}
+    </div>
+</div>
+</body>
+</html>

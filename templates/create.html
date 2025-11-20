@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}新增抽籤活動{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">新增抽籤活動</div>
+        <div class="subtitle">輸入標題與參加人，讓命運替你決定。</div>
+    </div>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">返回列表</a>
+</div>
+
+<form method="post">
+    <label for="title">標題 Title</label>
+    <input
+        type="text"
+        id="title"
+        name="title"
+        placeholder="例如：今晚要請客的人"
+        value="{{ title or '' }}"
+    >
+
+    <label for="people">參加人 People</label>
+    <textarea
+        id="people"
+        name="people"
+        placeholder="每行一個人名，或用逗號分隔，例如：Alice, Bob, Charlie"
+    >{{ people_text or '' }}</textarea>
+
+    {% if error %}
+        <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <div class="btn-group">
+        <button type="submit" class="btn btn-primary">開始抽籤並儲存</button>
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">取消</a>
+    </div>
+</form>
+{% endblock %}
