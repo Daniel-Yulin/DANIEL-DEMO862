@@ -1,42 +1,3 @@
-from flask import Flask, render_template, request
-import random
-
-app = Flask(__name__)
-
-
-@app.route("/", methods=["GET", "POST"])
-def index():
-    title = ""
-    people_text = ""
-    result = ""
-
-    if request.method == "POST":
-        # 從表單拿資料
-        title = request.form.get("title", "").strip()
-        people_text = request.form.get("people", "").strip()
-
-        # 允許使用者用「換行」或「逗號」分隔
-        raw_list = people_text.replace(",", "\n").splitlines()
-        people = [p.strip() for p in raw_list if p.strip()]
-
-        if people:
-            result = random.choice(people)
-        else:
-            result = "請先輸入至少一個參加人"
-
-    return render_template(
-        "index.html",
-        title=title,
-        people_text=people_text,
-        result=result,
-    )
-
-
-if __name__ == "__main__":
-    # 開發階段可用 debug=True
-    app.run(debug=True)
-
-
 from flask import (
     Flask,
     render_template,
@@ -103,9 +64,8 @@ class Lottery(Base):
         }
 
 
-@app.before_first_request
-def init_db():
-    Base.metadata.create_all(bind=engine)
+# Flask 3.x：直接在匯入時建表就好
+Base.metadata.create_all(bind=engine)
 
 
 def parse_people(text: str):
@@ -116,7 +76,6 @@ def parse_people(text: str):
     if not text:
         return []
 
-    # 先把逗號換成換行，再按行拆
     lines = text.replace(",", "\n").splitlines()
     people = [p.strip() for p in lines if p.strip()]
     return people
@@ -220,7 +179,7 @@ def edit(lottery_id):
         lottery.title = title
         lottery.people = people_text
 
-        # 這裡選擇「每次修改就重新抽籤」
+        # 每次修改就重新抽籤
         lottery.result = random.choice(people_list)
 
         db.commit()
@@ -289,4 +248,89 @@ def api_create():
     return jsonify(lottery.to_dict()), 201
 
 
-@app.route("/api/lucky/<int:lottery_id>", methods=["GET"]_
+@app.route("/api/lucky/<int:lottery_id>", methods=["GET"])
+def api_read_one(lottery_id):
+    """讀取單筆抽籤活動"""
+    db = SessionLocal()
+    lottery = db.query(Lottery).filter(Lottery.id == lottery_id).first()
+    db.close()
+    if not lottery:
+        return jsonify({"error": "not found"}), 404
+    return jsonify(lottery.to_dict())
+
+
+@app.route("/api/lucky/all", methods=["GET"])
+def api_read_all():
+    """讀取所有抽籤活動"""
+    db = SessionLocal()
+    lotteries = db.query(Lottery).order_by(Lottery.created_at.desc()).all()
+    db.close()
+    return jsonify([l.to_dict() for l in lotteries])
+
+
+@app.route("/api/lucky/<int:lottery_id>", methods=["PUT"])
+def api_update(lottery_id):
+    """
+    更新抽籤活動
+    Request JSON:
+    {
+        "title": "...",   # 可選
+        "people": "..."   # 可選
+    }
+    若有更新 people，就會重新抽籤
+    """
+    data = request.get_json(silent=True) or {}
+    db = SessionLocal()
+    lottery = db.query(Lottery).filter(Lottery.id == lottery_id).first()
+
+    if not lottery:
+        db.close()
+        return jsonify({"error": "not found"}), 404
+
+    title = data.get("title")
+    people_text = data.get("people")
+
+    people_changed = False
+
+    if title is not None:
+        lottery.title = title.strip()
+    if people_text is not None:
+        lottery.people = people_text.strip()
+        people_changed = True
+
+    if people_changed:
+        people_list = parse_people(lottery.people)
+        if people_list:
+            lottery.result = random.choice(people_list)
+        else:
+            lottery.result = None
+
+    db.commit()
+    db.refresh(lottery)
+    db.close()
+
+    return jsonify(lottery.to_dict())
+
+
+@app.route("/api/lucky/<int:lottery_id>", methods=["DELETE"])
+def api_delete(lottery_id):
+    """刪除抽籤活動"""
+    db = SessionLocal()
+    lottery = db.query(Lottery).filter(Lottery.id == lottery_id).first()
+
+    if not lottery:
+        db.close()
+        return jsonify({"error": "not found"}), 404
+
+    db.delete(lottery)
+    db.commit()
+    db.close()
+    return jsonify({"message": "deleted"}), 200
+
+
+# =========================================================
+#                     入口
+# =========================================================
+
+if __name__ == "__main__":
+    app.run(debug=True)
