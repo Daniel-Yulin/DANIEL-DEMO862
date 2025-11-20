@@ -1,0 +1,5 @@
+D862/
+__pycache__/
+*.pyc
+.env
+.venv/
